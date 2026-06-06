@@ -478,6 +478,25 @@ textarea {
   color: var(--muted);
 }
 
+.preview-status {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.preview-status.ok {
+  background: #e7f3eb;
+  color: var(--primary-strong);
+}
+
+.preview-status.warn {
+  background: #fff3d8;
+  color: #8a5a00;
+}
+
 .audit-box {
   padding: 16px;
   border-radius: 8px;
