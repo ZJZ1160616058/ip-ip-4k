@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>影迹共享</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#gallery" aria-label="影迹共享首页">
+        <span class="brand-mark">影</span>
+        <span>
+          <strong data-i18n="brand">影迹共享</strong>
+          <small data-i18n="tagline">4K 图片与实况图片分享社区</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#upload" data-i18n="navUpload">上传</a>
+        <a href="#gallery" data-i18n="navGallery">图库</a>
+        <a href="#video" data-i18n="navVideo">视频入口</a>
+      </nav>
+      <button class="lang-toggle" id="langToggle" type="button" aria-label="Switch language">EN</button>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="eyebrow">中文优先 · 手机可用 · 最高 4K</p>
+          <h1 id="heroTitle" data-i18n="heroTitle">分享你亲自拍下的城市、山海与日常瞬间</h1>
+          <p data-i18n="heroText">
+            支持图片和实况图片登记，上传时记录 IP 定位备注，自动分类并预留违规内容审核接口。
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#upload" data-i18n="startUpload">开始上传</a>
+            <a class="button secondary" href="#gallery" data-i18n="browse">浏览分类</a>
+          </div>
+        </div>
+        <div class="hero-media" aria-hidden="true">
+          <div class="photo-stack photo-one"></div>
+          <div class="photo-stack photo-two"></div>
+          <div class="photo-stack photo-three"></div>
+        </div>
+      </section>
+
+      <section class="status-strip" aria-label="平台能力">
+        <div>
+          <strong>4K</strong>
+          <span data-i18n="statResolution">最大分辨率限制</span>
+        </div>
+        <div>
+          <strong>IP</strong>
+          <span data-i18n="statIp">上传定位备注</span>
+        </div>
+        <div>
+          <strong>AI</strong>
+          <span data-i18n="statAudit">违规图片审核预留</span>
+        </div>
+      </section>
+
+      <section class="workspace" id="upload" aria-labelledby="uploadTitle">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="uploadEyebrow">上传中心</p>
+            <h2 id="uploadTitle" data-i18n="uploadTitle">发布图片或实况图片</h2>
+          </div>
+          <span class="pill" data-i18n="privacyPill">上传前会提示 IP 定位用途</span>
+        </div>
+
+        <div class="upload-grid">
+          <form class="upload-panel" id="uploadForm">
+            <label class="dropzone" for="fileInput">
+              <input id="fileInput" type="file" accept="image/*,.heic,.heif,.mov,.mp4" multiple />
+              <span class="drop-icon">+</span>
+              <strong data-i18n="dropTitle">选择或拖入图片</strong>
+              <small data-i18n="dropHint">支持 JPG、PNG、WebP、HEIC；实况图片可同时选择照片与短视频文件</small>
+            </label>
+
+            <div class="form-row">
+              <label for="titleInput" data-i18n="titleLabel">标题</label>
+              <input id="titleInput" type="text" maxlength="48" data-i18n-placeholder="titlePlaceholder" placeholder="例如：雨后的街角" />
+            </div>
+
+            <div class="form-row">
+              <label for="categoryInput" data-i18n="categoryLabel">分类</label>
+              <select id="categoryInput">
+                <option value="city" data-i18n="catCity">城市街景</option>
+                <option value="nature" data-i18n="catNature">自然风光</option>
+                <option value="people" data-i18n="catPeople">人物纪实</option>
+                <option value="food" data-i18n="catFood">美食生活</option>
+                <option value="travel" data-i18n="catTravel">旅行目的地</option>
+                <option value="live" data-i18n="catLive">实况图片</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="noteInput" data-i18n="noteLabel">备注</label>
+              <textarea id="noteInput" rows="3" maxlength="160" data-i18n-placeholder="notePlaceholder" placeholder="记录拍摄地点、设备或故事"></textarea>
+            </div>
+
+            <div class="checks">
+              <label>
+                <input id="consentInput" type="checkbox" />
+                <span data-i18n="consentText">我同意上传时读取 IP 定位，用于给图片添加地区备注。</span>
+              </label>
+              <label>
+                <input id="safeInput" type="checkbox" />
+                <span data-i18n="safeText">我确认内容不包含违法、暴力、色情、仇恨或侵权素材。</span>
+              </label>
+            </div>
+
+            <button class="button primary submit" type="submit" data-i18n="publish">发布到图库</button>
+            <p class="form-message" id="formMessage" role="status"></p>
+          </form>
+
+          <aside class="preview-panel" aria-labelledby="previewTitle">
+            <h3 id="previewTitle" data-i18n="previewTitle">上传预览</h3>
+            <div class="preview-list" id="previewList">
+              <p class="empty" data-i18n="previewEmpty">还没有选择文件。</p>
+            </div>
+            <div class="audit-box">
+              <strong data-i18n="auditTitle">审核状态</strong>
+              <p data-i18n="auditText">当前版本执行格式、尺寸和基础风险词检查；正式上线时接入服务端图片安全审核。</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="gallery-section" id="gallery" aria-labelledby="galleryTitle">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="galleryEyebrow">分类图库</p>
+            <h2 id="galleryTitle" data-i18n="galleryTitle">按类型查找和下载</h2>
+          </div>
+          <div class="filters" id="filters" role="tablist" aria-label="图片分类"></div>
+        </div>
+        <div class="gallery" id="galleryGrid"></div>
+      </section>
+
+      <section class="video-gate" id="video" aria-labelledby="videoTitle">
+        <div>
+          <p class="eyebrow" data-i18n="videoEyebrow">下一阶段</p>
+          <h2 id="videoTitle" data-i18n="videoTitle">视频上传入口已预留</h2>
+          <p data-i18n="videoText">后续可扩展 4K 视频上传、转码、封面截取、内容审核和下载权限。</p>
+        </div>
+        <button class="button disabled" type="button" disabled data-i18n="comingSoon">暂未开放</button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span data-i18n="footer">影迹共享 · 用户原创影像平台原型</span>
+    </footer>
+
+    <template id="cardTemplate">
+      <article class="image-card">
+        <div class="card-media"></div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h3></h3>
+            <span class="type-badge"></span>
+          </div>
+          <p class="meta"></p>
+          <p class="note"></p>
+          <button class="download" type="button"></button>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
