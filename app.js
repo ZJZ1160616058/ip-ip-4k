@@ -52,7 +52,10 @@ const i18n = {
     needSafe: "请确认内容安全承诺。",
     blockedWords: "备注或标题包含高风险词，请修改后再上传。",
     unsupported: "文件格式不支持。",
-    tooLarge: "图片超过 4K 限制，请选择 3840×2160 或以下的图片。",
+    tooLarge: "图片将自动压缩到 4K 以内后发布。",
+    selected: "已选择文件，可以继续填写信息并发布。",
+    fileReady: "可发布",
+    fileWillResize: "发布时压缩到 4K",
     locating: "正在获取 IP 定位备注...",
     published: "已发布到图库，本地原型不会上传到服务器。",
     locationUnknown: "IP 地区未知",
@@ -112,7 +115,10 @@ const i18n = {
     needSafe: "Please confirm the content safety statement.",
     blockedWords: "Title or note contains risky words. Please edit before upload.",
     unsupported: "Unsupported file type.",
-    tooLarge: "Image exceeds the 4K limit. Use 3840×2160 or lower.",
+    tooLarge: "Image will be compressed within 4K before publishing.",
+    selected: "Files selected. Fill in details and publish.",
+    fileReady: "Ready",
+    fileWillResize: "Compress to 4K",
     locating: "Getting IP location note...",
     published: "Published to gallery. This local prototype does not upload to a server.",
     locationUnknown: "IP location unknown",
@@ -236,9 +242,20 @@ function isSupported(file) {
   return file.type.startsWith("image/") || [".heic", ".heif", ".mov", ".mp4"].some((ext) => name.endsWith(ext));
 }
 
+function get4KFit(width, height) {
+  const longEdge = Math.max(width, height);
+  const shortEdge = Math.min(width, height);
+  const scale = Math.min(1, 3840 / longEdge, 2160 / shortEdge);
+  return {
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+    needsResize: scale < 1
+  };
+}
+
 function readImageSize(file) {
   if (!file.type.startsWith("image/")) {
-    return Promise.resolve({ ok: true, label: t("resolutionUnknown") });
+    return Promise.resolve({ ok: true, label: t("resolutionUnknown"), needsResize: false });
   }
 
   return new Promise((resolve) => {
@@ -247,12 +264,17 @@ function readImageSize(file) {
     image.onload = () => {
       const width = image.naturalWidth;
       const height = image.naturalHeight;
+      const fit = get4KFit(width, height);
       URL.revokeObjectURL(url);
-      resolve({ ok: width <= 3840 && height <= 2160, label: `${width}×${height}` });
+      resolve({
+        ok: true,
+        label: fit.needsResize ? `${width}×${height} → ${fit.width}×${fit.height}` : `${width}×${height}`,
+        needsResize: fit.needsResize
+      });
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      resolve({ ok: true, label: t("resolutionUnknown") });
+      resolve({ ok: true, label: t("resolutionUnknown"), needsResize: false });
     };
     image.src = url;
   });
@@ -265,11 +287,35 @@ async function validateFiles(files) {
     }
     const size = await readImageSize(file);
     file.resolutionLabel = size.label;
-    if (!size.ok) {
-      return { ok: false, message: `${file.name}: ${t("tooLarge")}` };
-    }
+    file.needsResize = size.needsResize;
   }
   return { ok: true };
+}
+
+function makeDisplayUrl(file) {
+  if (!file.type.startsWith("image/") || !file.needsResize) {
+    return Promise.resolve(URL.createObjectURL(file));
+  }
+
+  return new Promise((resolve) => {
+    const image = new Image();
+    const sourceUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      const fit = get4KFit(image.naturalWidth, image.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = fit.width;
+      canvas.height = fit.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0, fit.width, fit.height);
+      URL.revokeObjectURL(sourceUrl);
+      resolve(canvas.toDataURL("image/jpeg", 0.9));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(sourceUrl);
+      resolve(URL.createObjectURL(file));
+    };
+    image.src = sourceUrl;
+  });
 }
 
 function renderPreview() {
@@ -303,9 +349,12 @@ function renderPreview() {
     const info = document.createElement("div");
     const name = document.createElement("strong");
     const meta = document.createElement("small");
+    const status = document.createElement("small");
     name.textContent = file.name;
     meta.textContent = `${Math.max(file.size / 1024 / 1024, 0.01).toFixed(2)} MB · ${file.resolutionLabel || t("resolutionUnknown")}`;
-    info.append(name, meta);
+    status.className = file.needsResize ? "preview-status warn" : "preview-status ok";
+    status.textContent = file.needsResize ? t("fileWillResize") : t("fileReady");
+    info.append(name, meta, status);
     item.append(thumb, info);
     previewList.append(item);
   });
@@ -320,7 +369,8 @@ async function handleFiles(files) {
   }
   state.selectedFiles = list;
   renderPreview();
-  setMessage("");
+  const hasResize = list.some((file) => file.needsResize);
+  setMessage(hasResize ? t("tooLarge") : t("selected"), true);
 }
 
 async function getIpLocation() {
@@ -357,7 +407,7 @@ uploadForm.addEventListener("submit", async (event) => {
   const location = await getIpLocation();
   const isLive = state.selectedFiles.some((file) => /\.(mov|mp4)$/i.test(file.name)) || categoryInput.value === "live";
   const firstImage = state.selectedFiles.find((file) => file.type.startsWith("image/"));
-  const url = firstImage ? URL.createObjectURL(firstImage) : "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80";
+  const url = firstImage ? await makeDisplayUrl(firstImage) : "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80";
   const category = isLive ? "live" : categoryInput.value;
 
   galleryItems.unshift({
